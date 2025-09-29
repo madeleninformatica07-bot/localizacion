@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ubicación de Emergencia</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #000;
+    color: #f5f5f5;
+    padding: 20px;
+    text-align: center;
+  }
+  h2 { color: #ff4d4d; margin-bottom: 25px; }
+
+  #ubicacion {
+    margin: 15px auto;
+    font-size: 18px;
+    color: #ddd;
+    background: rgba(255,255,255,0.05);
+    padding: 15px;
+    border: 1px solid #ff4d4d;
+    border-radius: 10px;
+    width: fit-content;
+  }
+
+  label { display:block; margin-bottom:8px; font-weight:bold; color:#ff4d4d; }
+  input[type="text"] {
+    padding:10px; border:1px solid #ff4d4d; border-radius:6px;
+    background:#111; color:#f5f5f5; width:250px; text-align:center;
+  }
+  input[type="text"]:focus {
+    outline:none; border-color:#25D366; box-shadow:0 0 5px #25D366;
+  }
+
+  button, a.boton {
+    margin-top:20px;
+    background:#ff4d4d;
+    color:#fff;
+    padding:12px 25px;
+    border-radius:8px;
+    text-decoration:none;
+    font-weight:bold;
+    cursor:pointer;
+    transition:background 0.3s ease;
+    border:none;
+  }
+  button:hover, a.boton:hover { background:#ff1a1a; }
+
+  #enlaceWhatsapp {
+    display:none;
+    background:#25D366;
+    margin-top:20px;
+  }
+  #enlaceWhatsapp:hover { background:#1ebc57; }
+
+  #cambiarNumero {
+    display:none;
+    background:#444;
+    margin-top:15px;
+  }
+  #cambiarNumero:hover { background:#666; }
+</style>
+</head>
+<body>
+  <h2>📍 Ubicación de Emergencia</h2>
+  <div id="ubicacion">Obteniendo ubicación...</div>
+
+  <!-- Sección para ingresar número solo si no está guardado -->
+  <div id="ingresoNumero" style="display:none;">
+    <label for="numero">Ingresa tu número de WhatsApp (con código de país):</label>
+    <input type="text" id="numero" placeholder="Ej: 59170000000">
+    <button id="guardarNumero">Guardar número</button>
+  </div>
+
+  <!-- Botón para enviar -->
+  <a id="enlaceWhatsapp" class="boton" href="#" target="_blank">Enviar ubicación por WhatsApp</a>
+  <button id="cambiarNumero">Cambiar número</button>
+
+<script>
+  let lat = null;
+  let lon = null;
+
+  // Obtiene ubicación
+  function obtenerUbicacion() {
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          lat = pos.coords.latitude.toFixed(6);
+          lon = pos.coords.longitude.toFixed(6);
+          document.getElementById("ubicacion").innerHTML =
+            "Latitud: " + lat + "<br>Longitud: " + lon;
+          prepararEnvio();
+        },
+        error => {
+          const mensajes = {
+            1: "Permiso de ubicación denegado.",
+            2: "Ubicación no disponible.",
+            3: "Tiempo de espera agotado."
+          };
+          document.getElementById("ubicacion").innerHTML =
+            mensajes[error.code] || "Error desconocido.";
+        }
+      );
+    } else {
+      document.getElementById("ubicacion").innerHTML =
+        "Tu navegador no soporta geolocalización.";
+    }
+  }
+
+  // Prepara el enlace de WhatsApp según si ya hay número guardado
+  function prepararEnvio() {
+    const numeroGuardado = localStorage.getItem("numeroEmergencia");
+    if (numeroGuardado) {
+      mostrarBotonEnvio(numeroGuardado);
+      document.getElementById("cambiarNumero").style.display = "inline-block";
+    } else {
+      document.getElementById("ingresoNumero").style.display = "block";
+    }
+  }
+
+  // Muestra botón para enviar
+  function mostrarBotonEnvio(numero) {
+    const mensaje = "🚨 Estoy en peligro. Mi ubicación es: https://www.google.com/maps?q=" + lat + "," + lon;
+    const enlace = "https://wa.me/" + numero + "?text=" + encodeURIComponent(mensaje);
+    const boton = document.getElementById("enlaceWhatsapp");
+    boton.href = enlace;
+    boton.style.display = "inline-block";
+  }
+
+  // Guardar número la primera vez
+  document.getElementById("guardarNumero").addEventListener("click", () => {
+    const numero = document.getElementById("numero").value.trim();
+    if (!/^\d+$/.test(numero) || numero.length < 8) {
+      alert("Introduce un número válido en formato internacional.");
+      return;
+    }
+    localStorage.setItem("numeroEmergencia", numero);
+    document.getElementById("ingresoNumero").style.display = "none";
+    mostrarBotonEnvio(numero);
+    document.getElementById("cambiarNumero").style.display = "inline-block";
+  });
+
+  // Permite cambiar el número si se desea
+  document.getElementById("cambiarNumero").addEventListener("click", () => {
+    localStorage.removeItem("numeroEmergencia");
+    document.getElementById("enlaceWhatsapp").style.display = "none";
+    document.getElementById("ingresoNumero").style.display = "block";
+    document.getElementById("cambiarNumero").style.display = "none";
+  });
+
+  document.addEventListener("DOMContentLoaded", obtenerUbicacion);
+</script>
+</body>
+</html>
